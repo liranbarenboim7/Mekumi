@@ -6,136 +6,81 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <style>
     :root { --card-w: 80px; --card-h: 100px; --flip-duration: 0.5s; }
-
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      font-family: ui-serif, Georgia, serif; background: #111; color: #eee;
+    body { margin:0; min-height:100vh; display:grid; place-items:center; font-family:ui-serif, Georgia, serif; background:#111; color:#eee; }
+    .lobby { width:min(520px,92vw); background:#1b1b1b; border:1px solid #2a2a2a; border-radius:16px; padding:20px; display:grid; gap:16px; }
+    .title { font-size:24px; font-weight:800; text-align:center; }
+    .sub { opacity:.85; text-align:center; margin-top:-6px; }
+    .row { display:grid; gap:10px; }
+    .card-ui { background:#202020; border:1px solid #333; border-radius:12px; padding:14px; }
+    input[type="text"], select { width:100%; padding:10px 12px; font-size:16px; color:#eee; background:#151515; border:1px solid #333; border-radius:10px; }
+    .btns { display:flex; gap:10px; }
+    button { cursor:pointer; border:0; padding:10px 14px; border-radius:10px; font-weight:700; background:#c19a6b; color:#111; }
+    .code-display { font-family:monospace; background:#141414; border:1px dashed #444; border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; }
+    .error { color:#ff9e9e; }
+    .game-wrap { display:none; width:720px; max-width:94vw; }
+    .level-bar { text-align:center; margin:10px 0; font-weight:800; font-size:20px; }
+    #timerDisplay { font-size:16px; margin-top:4px; color:#ffd700; }
+    #scoreDisplay { font-size:16px; margin-top:4px; color:#4caf50; }
+    .table { 
+      position:relative; width:600px; height:600px; margin:auto; 
+      background:url('/BGMemoryGame.png') no-repeat center center/cover;
+      border-radius:20px; box-shadow:0 0 30px rgba(0,0,0,.8); 
     }
-
-    /* ===== Lobby ===== */
-    .lobby {
-      width: min(520px, 92vw);
-      background: #1b1b1b; border: 1px solid #2a2a2a; border-radius: 16px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
-      padding: 20px; display: grid; gap: 16px;
-    }
-    .title { font-size: 24px; font-weight: 800; text-align: center; }
-    .sub { opacity: .85; text-align: center; margin-top: -6px; }
-
-    .row { display: grid; gap: 10px; }
-    .card-ui {
-      background: #202020; border: 1px solid #333; border-radius: 12px; padding: 14px;
-    }
-    label { font-size: 14px; opacity: .9; display: block; margin-bottom: 6px; }
-    input[type="text"], select {
-      width: 100%; padding: 10px 12px; font-size: 16px; color: #eee;
-      background: #151515; border: 1px solid #333; border-radius: 10px;
-      outline: none;
-    }
-    .btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    button {
-      cursor: pointer; border: 0; padding: 10px 14px; border-radius: 10px; font-weight: 700;
-      background: #c19a6b; color: #111;
-    }
-    button.secondary { background: #333; color: #ddd; }
-
-    .code-display {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: #141414; border: 1px dashed #444; border-radius: 10px;
-      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .hint { font-size: 12px; opacity: .75; }
-
-    .error { color: #ff9e9e; font-weight: 700; }
-    .ok    { color: #9effb0; font-weight: 700; }
-
-    /* ===== Game container ===== */
-    .game-wrap { display: none; width: 720px; max-width: 94vw; }
-    .level-bar {
-      display: flex; justify-content: center; align-items: center;
-      margin-bottom: 18px;
-      font-weight: 800; font-size: 20px; text-shadow: 0 0 5px #000;
-    }
-    .table {
-      position: relative; width: 600px; height: 600px; margin-inline: auto;
-      background: url('BGMemoryGame.png') no-repeat center center/cover;
-      border-radius: 20px; box-shadow: 0 0 30px rgba(0,0,0,0.8);
-      display: flex; justify-content: center; align-items: center;
-    }
-    .game-board {
-      display: grid; gap: 12px; z-index: 2;
-      position: absolute; top: 40px; bottom: 40px; left: 40px; right: 40px;
-      margin: auto; justify-content: center; align-content: center;
-    }
+    .game-board { display:grid; gap:12px; position:absolute; top:40px; bottom:40px; left:40px; right:40px; margin:auto; justify-content:center; align-content:center; }
+    .card { width:var(--card-w); height:var(--card-h); cursor:pointer; perspective:1000px; }
+    .card-inner { width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform var(--flip-duration); }
+    .card.is-flipped .card-inner { transform:rotateY(180deg); }
+    .card-face { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; backface-visibility:hidden; border-radius:8px; border:2px solid #aaa; font-size:24px; font-weight:bold; }
+    .card-front{background:#444;color:#fff;} .card-back{background:#c19a6b;color:#000;transform:rotateY(180deg);}
+    .card.matched{pointer-events:none; opacity:.6;}
+    .hud { margin-top:14px; text-align:center; }
 
     /* Player labels */
     .player-label {
-      position: absolute; z-index: 3; padding: 6px 10px; border-radius: 10px;
-      background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.15);
-      font-size: 14px; font-weight: 800; backdrop-filter: blur(2px);
+      position:absolute; z-index:3;
+      padding:6px 10px; border-radius:10px;
+      background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.2);
+      font-size:14px; font-weight:800; color:#fff;
     }
-    .pl-top    { top: 6px; left: 50%; transform: translateX(-50%); }
-    .pl-bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
-    .pl-right  { right: 6px; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; }
-    .pl-left   { left: 6px;  top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; }
-
-    .card { width: var(--card-w); height: var(--card-h); position: relative; cursor: pointer; border-radius: 8px; transform-style: preserve-3d; }
-    .card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform var(--flip-duration) ease; border-radius: 8px; }
-    .card.is-flipped .card-inner { transform: rotateY(180deg); }
-
-    .card-face {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      border-radius: 8px; border: 2px solid #aaa; backface-visibility: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-      font-weight: bold; font-size: 24px;
-    }
-    .card-front { background: #444; color: #fff; }
-    .card-back  { background: #c19a6b; color: #000; transform: rotateY(180deg); }
-    .card.matched { pointer-events: none; filter: saturate(0.7) brightness(0.95); transform: scale(0.98); }
-
-    .hud { margin-top: 14px; text-align: center; font-size: 14px; opacity: .9; }
+    .pl-top { top:6px; left:50%; transform:translateX(-50%); }
+    .pl-bottom { bottom:6px; left:50%; transform:translateX(-50%); }
+    .pl-right { right:6px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl; }
+    .pl-left { left:6px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl; }
   </style>
 </head>
 <body>
-
-  <!-- ===== LOBBY ===== -->
   <div class="lobby" id="lobby">
     <div class="title">Memory Game — Multiplayer</div>
-    <div class="sub">Choose players and create a room, or join a friend’s room.</div>
-
+    <div class="sub">Create or join a room</div>
     <div class="row card-ui">
       <label>Create a room</label>
       <div class="btns">
-        <label for="playerCountSelect" style="margin:0;">Players:</label>
-        <select id="playerCountSelect">
-          <option value="2" selected>2 Players</option>
-          <option value="4">4 Players</option>
-        </select>
+        <select id="playerCountSelect"><option value="2">2 Players</option><option value="4">4 Players</option></select>
         <button id="btnCreate">Create Room</button>
       </div>
-      <div class="code-display" id="codeBox" style="display:none;">
-        <strong id="roomCode"></strong>
-        <span class="hint">Share this code with your friends.</span>
-      </div>
+      <div class="code-display" id="codeBox" style="display:none;"><strong id="roomCode"></strong></div>
     </div>
-
     <div class="row card-ui">
       <label>Join a room</label>
       <input type="text" id="joinInput" placeholder="Enter room code" />
-      <div class="btns">
-        <button id="btnJoin">Join Room</button>
-      </div>
-      <div id="lobbyMsg"></div>
+      <div class="btns"><button id="btnJoin">Join Room</button></div>
+      <div id="lobbyMsg" class="error"></div>
     </div>
   </div>
 
-  <!-- ===== GAME ===== -->
   <div class="game-wrap" id="gameWrap">
-    <div class="level-bar"><span id="levelDisplay">Level 1</span></div>
+    <div class="level-bar">
+      <span id="levelDisplay">Level 1</span>
+      <div id="timerDisplay"></div>
+      <div id="scoreDisplay">RetroBucks: 0</div>
+    </div>
     <div class="table">
-      <div id="plTop"    class="player-label pl-top"    style="display:none;">Player 1</div>
+      <!-- Player labels -->
+      <div id="plTop" class="player-label pl-top" style="display:none;">Player 1</div>
       <div id="plBottom" class="player-label pl-bottom" style="display:none;">Player 2</div>
-      <div id="plRight"  class="player-label pl-right"  style="display:none;">Player 3</div>
-      <div id="plLeft"   class="player-label pl-left"   style="display:none;">Player 4</div>
+      <div id="plRight" class="player-label pl-right" style="display:none;">Player 3</div>
+      <div id="plLeft" class="player-label pl-left" style="display:none;">Player 4</div>
+      <!-- Game board -->
       <div class="game-board" id="gameBoard"></div>
     </div>
     <div class="hud"><div id="hudText"></div></div>
@@ -143,150 +88,129 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
-  let socket;
-  try { socket = io(); } catch { alert("Start your Node server!"); }
+    let socket; try { socket = io(); } catch { alert("Start Node server!"); }
+    let roomId=null, myId=null, sharedMode=false;
+    const lobby=document.getElementById('lobby'), gameWrap=document.getElementById('gameWrap');
+    const btnCreate=document.getElementById('btnCreate'), playerCountSelect=document.getElementById('playerCountSelect');
+    const roomCodeEl=document.getElementById('roomCode'), codeBox=document.getElementById('codeBox');
+    const joinInput=document.getElementById('joinInput'), btnJoin=document.getElementById('btnJoin'), lobbyMsg=document.getElementById('lobbyMsg');
+    const gameBoard=document.getElementById('gameBoard'), levelDisplay=document.getElementById('levelDisplay'), hudText=document.getElementById('hudText');
+    const timerDisplay=document.getElementById('timerDisplay'), scoreDisplay=document.getElementById('scoreDisplay');
+    const plTop=document.getElementById('plTop'), plBottom=document.getElementById('plBottom'), plRight=document.getElementById('plRight'), plLeft=document.getElementById('plLeft');
 
-  const lobby = document.getElementById('lobby');
-  const gameWrap = document.getElementById('gameWrap');
-  const btnCreate = document.getElementById('btnCreate');
-  const playerCountSelect = document.getElementById('playerCountSelect');
-  const roomCodeEl = document.getElementById('roomCode');
-  const codeBox = document.getElementById('codeBox');
-  const joinInput = document.getElementById('joinInput');
-  const btnJoin = document.getElementById('btnJoin');
-  const lobbyMsg = document.getElementById('lobbyMsg');
-  const gameBoard = document.getElementById('gameBoard');
-  const levelDisplay = document.getElementById('levelDisplay');
-  const hudText = document.getElementById('hudText');
-  const plTop = document.getElementById('plTop');
-  const plBottom = document.getElementById('plBottom');
-  const plRight = document.getElementById('plRight');
-  const plLeft = document.getElementById('plLeft');
+    // flip tracking
+    let firstCard=null, lock=false, flipsLog=[];
+    let timerInterval=null, countdownInterval=null;
+    let score=0;
 
-  let roomId = null;
-  let myId = null;
-  let sharedMode = false;
+    socket.on("connect",()=>{myId=socket.id;});
+    btnCreate.onclick=()=>{socket.emit("createRoom",{maxPlayers:parseInt(playerCountSelect.value,10)});};
+    socket.on("roomCreated",({roomId:code})=>{roomId=code;roomCodeEl.textContent=code;codeBox.style.display="flex";socket.emit("joinRoom",{roomId:code});});
+    btnJoin.onclick=()=>{const code=(joinInput.value||"").trim().toUpperCase();if(!code){lobbyMsg.textContent="Enter code";return;}roomId=code;socket.emit("joinRoom",{roomId:code});};
 
-  // Flip tracking
-  let firstCard = null;
-  let lock = false;
-  let flipsLog = []; // array of {flipped:true, same:true/false}
+    function updatePlayerLabels(maxPlayers) {
+      plTop.style.display="block";
+      plBottom.style.display="block";
+      plRight.style.display=(maxPlayers===4?"block":"none");
+      plLeft.style.display=(maxPlayers===4?"block":"none");
+    }
 
-  socket.on("connect", () => { myId = socket.id; });
-
-  btnCreate.addEventListener('click', () => {
-    const maxPlayers = parseInt(playerCountSelect.value, 10);
-    socket.emit("createRoom", { maxPlayers });
-  });
-
-  socket.on("roomCreated", ({ roomId: code }) => {
-    roomId = code;
-    roomCodeEl.textContent = code;
-    codeBox.style.display = "flex";
-    socket.emit("joinRoom", { roomId: code });
-  });
-
-  btnJoin.addEventListener('click', () => {
-    const code = (joinInput.value || "").trim().toUpperCase();
-    if (!code) { lobbyMsg.innerHTML = '<span class="error">Enter a room code.</span>'; return; }
-    roomId = code;
-    socket.emit("joinRoom", { roomId: code });
-  });
-
-  function updatePlayerLabels(maxPlayers) {
-    plTop.style.display = "block"; plBottom.style.display = "block";
-    plRight.style.display = (maxPlayers === 4 ? "block" : "none");
-    plLeft.style.display  = (maxPlayers === 4 ? "block" : "none");
-  }
-
-  socket.on("roomJoined", ({ playerCount, maxPlayers }) => {
-    lobby.style.display = "none"; gameWrap.style.display = "block";
-    updatePlayerLabels(maxPlayers);
-    hudText.textContent = `Room ${roomId} — Players: ${playerCount}/${maxPlayers}`;
-  });
-
-  socket.on("startLevel", ({ level, totalCards, values, shared }) => {
-    sharedMode = (typeof shared === 'boolean') ? shared : (level >= 5);
-    levelDisplay.textContent = `Level ${level}`;
-    renderLevel(values);
-    showPreviewThenHide();
-  });
-
-  function showPreviewThenHide() {
-    const cards = [...document.querySelectorAll('.card')];
-    cards.forEach(c => c.classList.add('is-flipped'));
-    setTimeout(() => {
-      cards.forEach(c => c.classList.remove('is-flipped'));
-    }, 3000);
-  }
-
-  function renderLevel(values) {
-    gameBoard.innerHTML = "";
-    const cols = Math.ceil(Math.sqrt(values.length));
-    gameBoard.style.gridTemplateColumns = `repeat(${cols}, var(--card-w))`;
-    values.forEach((v, idx) => gameBoard.appendChild(createCard(v, idx)));
-  }
-
-  function createCard(val, idx) {
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.dataset.value = val;
-    card.dataset.id = idx;
-
-    const inner = document.createElement('div');
-    inner.className = 'card-inner';
-
-    const front = document.createElement('div');
-    front.className = 'card-face card-front';
-    front.textContent = " ";
-
-    const back  = document.createElement('div');
-    back.className  = 'card-face card-back';
-    back.textContent = val;
-
-    inner.appendChild(front);
-    inner.appendChild(back);
-    card.appendChild(inner);
-
-    card.addEventListener("click", () => {
-      if (lock || card.classList.contains("is-flipped") || card.classList.contains("matched")) return;
-
-      card.classList.add("is-flipped");
-
-      if (!firstCard) {
-        // First flip
-        firstCard = card;
-      } else {
-        // Second flip
-        lock = true;
-        const same = (firstCard.dataset.value === card.dataset.value);
-        flipsLog.push({ flipped: true, same }); // record the attempt
-        console.log("Flips log:", flipsLog);
-
-        if (same) {
-          setTimeout(() => {
-            firstCard.classList.add("matched");
-            card.classList.add("matched");
-            resetPair();
-          }, 400);
-        } else {
-          setTimeout(() => {
-            firstCard.classList.remove("is-flipped");
-            card.classList.remove("is-flipped");
-            resetPair();
-          }, 800);
-        }
-      }
+    socket.on("roomJoined",({playerCount,maxPlayers})=>{
+      lobby.style.display="none";gameWrap.style.display="block";
+      updatePlayerLabels(maxPlayers);
+      hudText.textContent=`Room ${roomId} — Players: ${playerCount}/${maxPlayers}`;
     });
 
-    return card;
-  }
+    socket.on("playerJoined",({playerCount,maxPlayers})=>{
+      updatePlayerLabels(maxPlayers);
+      hudText.textContent=`Room ${roomId} — Players: ${playerCount}/${maxPlayers}`;
+    });
 
-  function resetPair() {
-    firstCard = null;
-    lock = false;
-  }
-</script>
+    socket.on("startLevel",({level,totalCards,values,shared})=>{
+      sharedMode=(typeof shared==="boolean")?shared:(level>=5);
+      levelDisplay.textContent=`Level ${level}`;
+      renderLevel(values);
+      showPreviewThenHide();
 
+      // dynamic clock: 15s at level 1, +5s each level
+      clearInterval(timerInterval);
+      clearInterval(countdownInterval);
+      let timeLeft = 15 + (level - 1) * 5;
+      timerDisplay.textContent = `Time: ${timeLeft}s`;
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = `Time: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          startNextRoundCountdown(level);
+        }
+      }, 1000);
+    });
+
+    function startNextRoundCountdown(currentLevel){
+      let countdown = 3;
+      timerDisplay.textContent = `Next round starts in ${countdown}`;
+      countdownInterval = setInterval(()=>{
+        countdown--;
+        if(countdown > 0){
+          timerDisplay.textContent = `Next round starts in ${countdown}`;
+        } else {
+          clearInterval(countdownInterval);
+          socket.emit("nextLevel",{roomId}); // ask server to start next level
+        }
+      },1000);
+    }
+
+    function showPreviewThenHide(){
+      const cards=[...document.querySelectorAll('.card')];
+      cards.forEach(c=>c.classList.add('is-flipped'));
+      setTimeout(()=>{cards.forEach(c=>c.classList.remove('is-flipped'));},3000);
+    }
+
+    function renderLevel(values){
+      gameBoard.innerHTML="";
+      firstCard=null;lock=false;flipsLog=[];
+      const cols=Math.ceil(Math.sqrt(values.length));
+      gameBoard.style.gridTemplateColumns=`repeat(${cols}, var(--card-w))`;
+      values.forEach((v,i)=>gameBoard.appendChild(makeCard(v,i)));
+    }
+
+    function makeCard(val,idx){
+      const card=document.createElement("div");card.className="card";card.dataset.value=val;card.dataset.id=idx;
+      const inner=document.createElement("div");inner.className="card-inner";
+      const front=document.createElement("div");front.className="card-face card-front";front.textContent=" ";
+      const back=document.createElement("div");back.className="card-face card-back";back.textContent=val;
+      inner.append(front,back);card.appendChild(inner);
+
+      card.addEventListener("click",()=>{
+        if(lock||card.classList.contains("is-flipped")||card.classList.contains("matched"))return;
+        card.classList.add("is-flipped");
+
+        if(!firstCard){
+          firstCard=card;
+        } else {
+          lock=true;
+          const same=(firstCard.dataset.value===card.dataset.value);
+          flipsLog.push({flipped:true,same});
+          console.log("Flips log:",flipsLog);
+
+          if(same){
+            score += 10;
+            scoreDisplay.textContent = `RetroBucks: ${score}`;
+            setTimeout(()=>{firstCard.classList.add("matched");card.classList.add("matched");resetPair();},400);
+          } else {
+            score = Math.max(0, score - 10);
+            scoreDisplay.textContent = `RetroBucks: ${score}`;
+            setTimeout(()=>{firstCard.classList.remove("is-flipped");card.classList.remove("is-flipped");resetPair();},800);
+          }
+        }
+      });
+
+      return card;
+    }
+
+    function resetPair(){firstCard=null;lock=false;}
+  </script>
 </body>
 </html>
